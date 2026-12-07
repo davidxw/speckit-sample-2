@@ -1,0 +1,43 @@
+@page "/login"
+@layout Layout.MainLayout
+
+<PageTitle>Sign in | Taskify</PageTitle>
+
+<section class="taskify-panel login-panel">
+    <h1>Sign in to Taskify</h1>
+    <p>Use your configured team account to view and manage projects.</p>
+    @if (Error == "1")
+    {
+        <p class="validation-message" role="alert">The username or password is incorrect.</p>
+    }
+    @if (SignedOut == "1")
+    {
+        <p role="status">You have signed out.</p>
+    }
+    <form method="post" action="/auth/login">
+        <AntiforgeryToken />
+        <div class="form-field">
+            <label for="userName">Username</label>
+            <input id="userName" name="userName" autocomplete="username" required maxlength="100" />
+        </div>
+        <div class="form-field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024" />
+        </div>
+        <button type="submit">Sign in</button>
+    </form>
+</section>
+
+@code {
+    /// <summary>
+    /// Gets the generic failed-login marker from the redirect query.
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? Error { get; set; }
+
+    /// <summary>
+    /// Gets the signed-out marker from the redirect query.
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "signedOut")]
+    public string? SignedOut { get; set; }
+}

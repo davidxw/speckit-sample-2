@@ -1,0 +1,124 @@
+@page "/projects"
+@attribute [Authorize]
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject TaskifyApiClient Api
+
+<PageTitle>Projects | Taskify</PageTitle>
+
+<header class="page-heading">
+    <div>
+        <p class="eyebrow">Team workspace</p>
+        <h1>Projects</h1>
+        <p>Shared work, organized around clear project boards.</p>
+    </div>
+    <form method="post" action="/auth/logout">
+        <AntiforgeryToken />
+        <button type="submit" class="secondary-button">Sign out</button>
+    </form>
+</header>
+
+<section class="taskify-panel">
+    <h2>Create a project</h2>
+    <form @onsubmit="CreateProjectAsync" @onsubmit:preventDefault>
+        <div class="form-field">
+            <label for="projectName">Project name</label>
+            <input id="projectName" @bind="ProjectName" maxlength="100" required />
+            <small>Required; up to 100 characters.</small>
+        </div>
+        <button type="submit">Create project</button>
+    </form>
+</section>
+
+@if (!string.IsNullOrEmpty(Error))
+{
+    <p class="validation-message" role="alert">@Error</p>
+}
+
+<section aria-labelledby="project-list-heading">
+    <h2 id="project-list-heading">Your projects</h2>
+    @if (Loading)
+    {
+        <p role="status">Loading projects…</p>
+    }
+    else if (ProjectItems.Count == 0)
+    {
+        <p>No projects are available.</p>
+    }
+    else
+    {
+        <div class="project-grid">
+            @foreach (var project in ProjectItems)
+            {
+                <article class="taskify-panel project-card" @key="project.Id">
+                    <h3>@project.Name</h3>
+                    <a class="button-link" href="@($"/projects/{project.Id}")" aria-label="Open project @project.Name">
+                        Open project
+                    </a>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<ProjectView> ProjectItems { get; set; } = [];
+    private string ProjectName { get; set; } = string.Empty;
+    private string? SessionId { get; set; }
+    private string? Error { get; set; }
+    private bool Loading { get; set; } = true;
+
+    /// <summary>
+    /// Loads the authenticated project collection from the Work service.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        var principal = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        SessionId = principal.FindFirstValue("taskify_session_id");
+        if (SessionId is null)
+        {
+            Error = "Your session has expired. Sign in again.";
+            Loading = false;
+            return;
+        }
+
+        await LoadProjectsAsync();
+    }
+
+    /// <summary>
+    /// Creates a project through Work and refreshes the list only after success.
+    /// </summary>
+    private async Task CreateProjectAsync()
+    {
+        Error = null;
+        try
+        {
+            await Api.CreateProjectAsync(SessionId!, ProjectName);
+            ProjectName = string.Empty;
+            await LoadProjectsAsync();
+        }
+        catch (ApiRequestException exception)
+        {
+            Error = exception.Message;
+        }
+    }
+
+    /// <summary>
+    /// Refreshes the list from Work and preserves a user-visible error on failure.
+    /// </summary>
+    private async Task LoadProjectsAsync()
+    {
+        Loading = true;
+        try
+        {
+            ProjectItems = await Api.GetProjectsAsync(SessionId!);
+        }
+        catch (ApiRequestException exception)
+        {
+            Error = exception.Message;
+        }
+        finally
+        {
+            Loading = false;
+        }
+    }
+}

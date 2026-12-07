@@ -1,0 +1,18 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Taskify.Web\Taskify.Web.csproj" />
+    <ProjectReference Include="..\Taskify.Identity\Taskify.Identity.csproj" />
+    <ProjectReference Include="..\Taskify.Work\Taskify.Work.csproj" />
+    <ProjectReference Include="..\Taskify.Notifications\Taskify.Notifications.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AspireUseCliBundle>true</AspireUseCliBundle>
+  </PropertyGroup>
+
+</Project>
