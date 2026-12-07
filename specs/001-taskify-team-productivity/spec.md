@@ -1,12 +1,14 @@
 # Feature Specification: Taskify Team Productivity
 
-**Feature Branch**: `davidxw-taskify-team-productivity`
+**Feature Branch**: `davidxw-aspire-board-plan`
 
 **Created**: 2026-12-07
 
 **Status**: Draft
 
 **Input**: Develop Taskify, a team productivity platform where predefined users create projects, assign tasks, comment, and move tasks across Kanban columns (To Do, In Progress, In Review, Done). Five users (one product manager, four engineers), three sample projects, no login for this first phase. The user subsequently selected adding authentication to satisfy the project constitution.
+
+**Planning decisions**: Use volatile in-memory state, accepting loss of changes on application restart. Provide a notifications API contract only; notification generation is deferred.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -81,7 +83,7 @@ A team member adds a comment to a task so that its discussion remains associated
 - A task may move directly between any two standard columns, including backwards; selecting its current column leaves its status unchanged.
 - If an update cannot be saved, the user is told it failed and is not shown a success confirmation.
 - When two people update the same task concurrently, the user whose changes conflict is notified and can refresh before retrying; an unnoticed overwrite is not permitted.
-- Reopening or restarting the application preserves existing work; the three sample projects are added only during initial setup and are not recreated or overwritten on subsequent starts.
+- Reopening or signing back in while the application remains running preserves existing work. Restarting clears all changes and initializes three sample projects again.
 
 ## Requirements *(mandatory)*
 
@@ -91,7 +93,7 @@ A team member adds a comment to a task so that its discussion remains associated
 - **FR-002**: The system MUST require a predefined user to authenticate before accessing project, task, assignment, or comment information or performing changes. An identity selector alone MUST NOT grant access.
 - **FR-003**: The system MUST allow users to sign out and require authentication again for subsequent protected access.
 - **FR-004**: The system MUST deny access for invalid credentials and display an error that does not disclose which credential was incorrect.
-- **FR-005**: On initial setup, the system MUST provide three distinct sample projects visible to all authenticated users, without recreating or overwriting them on later starts.
+- **FR-005**: On each application start, the system MUST initialize three distinct sample projects visible to all authenticated users.
 - **FR-006**: Each authenticated user MUST be able to view the project list, open a project, and create a project with a nonblank name.
 - **FR-007**: Each project MUST have a board with exactly these status columns in order: To Do, In Progress, In Review, and Done.
 - **FR-008**: Each authenticated user MUST be able to create a task with a nonblank title in a project; a newly created task MUST appear in To Do.
@@ -99,11 +101,12 @@ A team member adds a comment to a task so that its discussion remains associated
 - **FR-010**: Each authenticated user MUST be able to assign a task to any one predefined user, change its assignee, or leave it unassigned. Assignments to other identities MUST be rejected.
 - **FR-011**: Each authenticated user MUST be able to move a task directly from any standard column to any other standard column. The board MUST show the task only in its current column.
 - **FR-012**: Each authenticated user MUST be able to add a nonblank comment to a task and view its comments in creation order, including the verified author's display name and creation time.
-- **FR-013**: The system MUST retain created projects, tasks, assignments, statuses, and comments across sign-out and application restarts.
+- **FR-013**: The system MUST retain created projects, tasks, assignments, statuses, and comments across sign-out while the application remains running. Application restart clears this volatile data.
 - **FR-014**: The system MUST reject invalid input without changing saved data and MUST show a useful error. Required text fields MUST be nonblank after trimming. After trimming, project names MUST be at most 100 characters, task titles at most 200 characters, and comments at most 5,000 characters; these limits MUST be communicated to users.
 - **FR-015**: The system MUST communicate unsuccessful saves without indicating success, and MUST detect conflicting concurrent task updates and notify the affected user before a retry.
 - **FR-016**: Access to protected information and operations MUST be authorized for authenticated predefined users; unauthenticated access MUST be denied. Both predefined roles have the same capabilities in this phase.
 - **FR-017**: Credentials MUST be provisioned securely, MUST NOT be included in the delivered source or sample data, and MUST NOT be exposed in error messages.
+- **FR-018**: The system MUST expose an authenticated notifications REST API contract. Notification generation and delivery behavior are deferred; the current collection is empty.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -120,14 +123,14 @@ A team member adds a comment to a task so that its discussion remains associated
 - **SC-002**: In a representative first-use evaluation, at least 90% of participants can create a project and a task within 3 minutes without assistance.
 - **SC-003**: In a representative evaluation, at least 90% of participants can assign a task and move it to a different column within 1 minute without assistance.
 - **SC-004**: In a representative evaluation, at least 90% of participants can add and subsequently find a comment on the correct task within 1 minute without assistance.
-- **SC-005**: All accepted project, task, assignment, status, and comment changes remain visible after sign-out and application restart in the acceptance scenarios.
+- **SC-005**: All accepted project, task, assignment, status, and comment changes remain visible after sign-out and sign-in while the application remains running; restart clears them and restores the three initial sample projects.
 - **SC-006**: At least 80% of evaluation participants rate the board as easy to understand and use.
 
 ## Assumptions
 
 - The user's subsequent choice to add authentication supersedes the original no-login request. Credentials for the five predefined accounts are provisioned by an administrator before use; account registration and user management are outside this phase.
 - All five users share access to all projects and have the same permissions; role labels identify team responsibilities rather than restricting operations.
-- Project names and task titles are required; task descriptions, deadlines, notifications, attachments, search, deletion, and editing project or task details are outside this phase.
+- Project names and task titles are required; task descriptions, deadlines, notification generation and delivery, attachments, search, deletion, and editing project or task details are outside this phase. A read-only notifications API is included as an empty contract.
 - The three sample projects may contain illustrative tasks, but their names and contents are not prescribed. User-created projects are additional to the initial three.
 - Planning must identify protected resources, trust boundaries, data flows, security risks and mitigations, and service boundaries in accordance with the project constitution. Sensitive data must be protected in transit and at rest.
 - Evaluation participants are representative of the intended team; timing starts when a participant begins the specified action and ends when the result is visible.
