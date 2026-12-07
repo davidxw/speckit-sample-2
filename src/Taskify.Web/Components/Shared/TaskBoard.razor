@@ -1,0 +1,39 @@
+@using Taskify.Web.Models
+
+<section class="task-board" aria-label="Project task board">
+    @foreach (var column in Columns)
+    {
+        <section class="task-column" aria-labelledby="@($"column-{column}")" @key="column">
+            <h2 id="@($"column-{column}")">@ColumnName(column)</h2>
+            <ul>
+                @foreach (var task in Tasks.Where(task => task.Status == column))
+                {
+                    <li class="task-card" @key="task.Id">@task.Title</li>
+                }
+            </ul>
+        </section>
+    }
+</section>
+
+@code {
+    /// <summary>
+    /// Gets or sets the current task snapshot.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<TaskView> Tasks { get; set; } = [];
+
+    private static IReadOnlyList<TaskViewStatus> Columns { get; } =
+        [TaskViewStatus.ToDo, TaskViewStatus.InProgress, TaskViewStatus.InReview, TaskViewStatus.Done];
+
+    /// <summary>
+    /// Returns the user-facing name for a standard status.
+    /// </summary>
+    private static string ColumnName(TaskViewStatus status) => status switch
+    {
+        TaskViewStatus.ToDo => "To Do",
+        TaskViewStatus.InProgress => "In Progress",
+        TaskViewStatus.InReview => "In Review",
+        TaskViewStatus.Done => "Done",
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unknown task status.")
+    };
+}

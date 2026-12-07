@@ -1,0 +1,21 @@
+# .NET build outputs
+**/bin/
+**/obj/
+**/TestResults/
+*.user
+*.suo
+
+# Local configuration and secrets
+appsettings.Development.json
+secrets.json
+.env
+.env.*
+
+# IDE and operating system files
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp

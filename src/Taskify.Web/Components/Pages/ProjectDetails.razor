@@ -1,0 +1,121 @@
+@page "/projects/{ProjectId:guid}"
+@attribute [Authorize]
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject TaskifyApiClient Api
+
+<PageTitle>@(Project?.Name ?? "Project") | Taskify</PageTitle>
+
+<p><a href="/projects">← All projects</a></p>
+@if (Loading)
+{
+    <p role="status">Loading project…</p>
+}
+else if (Project is not null)
+{
+    <header class="page-heading">
+        <div>
+            <p class="eyebrow">Project board</p>
+            <h1>@Project.Name</h1>
+        </div>
+    </header>
+
+    <section class="taskify-panel">
+        <h2>Create a task</h2>
+        <form @onsubmit="CreateTaskAsync" @onsubmit:preventDefault>
+            <div class="form-field">
+                <label for="taskTitle">Task title</label>
+                <input id="taskTitle" @bind="TaskTitle" maxlength="200" required />
+                <small>Required; up to 200 characters.</small>
+            </div>
+            <button type="submit">Create task</button>
+        </form>
+    </section>
+
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <p class="validation-message" role="alert">@Error</p>
+    }
+
+    <TaskBoard Tasks="Tasks" />
+}
+else
+{
+    <p class="validation-message" role="alert">This project could not be found.</p>
+}
+
+@code {
+    /// <summary>
+    /// Gets the project identifier from the route.
+    /// </summary>
+    [Parameter]
+    public Guid ProjectId { get; set; }
+
+    private ProjectView? Project { get; set; }
+    private IReadOnlyList<TaskView> Tasks { get; set; } = [];
+    private string TaskTitle { get; set; } = string.Empty;
+    private string? SessionId { get; set; }
+    private string? Error { get; set; }
+    private bool Loading { get; set; } = true;
+
+    /// <summary>
+    /// Loads the project and its tasks through authenticated Work API calls.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        var principal = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        SessionId = principal.FindFirstValue("taskify_session_id");
+        await LoadProjectAsync();
+    }
+
+    /// <summary>
+    /// Creates a task and refreshes the board only after Work confirms success.
+    /// </summary>
+    private async Task CreateTaskAsync()
+    {
+        if (SessionId is null)
+        {
+            Error = "Your session has expired. Sign in again.";
+            return;
+        }
+
+        Error = null;
+        try
+        {
+            await Api.CreateTaskAsync(SessionId, ProjectId, TaskTitle);
+            TaskTitle = string.Empty;
+            await LoadTasksAsync();
+        }
+        catch (ApiRequestException exception)
+        {
+            Error = exception.Message;
+        }
+    }
+
+    private async Task LoadProjectAsync()
+    {
+        try
+        {
+            if (SessionId is null)
+            {
+                Error = "Your session has expired. Sign in again.";
+                return;
+            }
+
+            Project = await Api.GetProjectAsync(SessionId, ProjectId);
+            await LoadTasksAsync();
+        }
+        catch (ApiRequestException exception)
+        {
+            Error = exception.Message;
+        }
+        finally
+        {
+            Loading = false;
+        }
+    }
+
+    private async Task LoadTasksAsync()
+    {
+        Tasks = await Api.GetTasksAsync(SessionId!, ProjectId);
+    }
+}

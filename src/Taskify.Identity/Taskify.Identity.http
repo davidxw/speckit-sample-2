@@ -1,0 +1,6 @@
+@Taskify.Identity_HostAddress = http://localhost:5272
+
+GET {{Taskify.Identity_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
